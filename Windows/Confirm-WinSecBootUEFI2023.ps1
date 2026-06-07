@@ -87,22 +87,31 @@ $getSecBootRegKey = {
 &$getSecBootRegKey "" "AvailableUpdates" 0
 $availableUpdates = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\" -Name AvailableUpdates).AvailableUpdates
 if($availableUpdates -ne 0){
-    Write-Host "AvailableUpdates: "
     $completed = 0x5944 - $availableUpdates
+    Write-Host "AvailableUpdates: $("0x{0:X4}" -f $availableUpdates)"
+    Write-Host "Complete: $("0x{0:X4}" -f $completed)"
+    
     $flags = @{
         0x0040 = 'Windows UEFI CA 2023'
         0x0800 = 'Microsoft UEFI CA 2023'
         0x1000 = 'Microsoft Option ROM UEFI CA 2023'
         0x0004 = 'Microsoft Corporation KEK 2K CA 2023'
         0x0100 = 'Activate Windows UEFI CA 2023 signed Boot-Manager'
+        0x4000 = 'Info: Check registry-key UEFICA2023Status equals "Updated"'
     }
     foreach ($flag in $flags.Keys) {
         if (($completed -band $flag) -eq $flag) {
-            Write-Host "[OK]     $($flags[$flag]) flag: $flag" -ForegroundColor Green
+            Write-Host ("{0,-9} {1,-6} - {2}" -f "[OK]", ("0x{0:X4}" -f $flag), $flags[$flag]) -ForegroundColor Green
         }else {
-            Write-Host "[MISSING] $($flags[$flag]) flag: $flag" -ForegroundColor Red
+            Write-Host ("{0,-9} {1,-6} - {2}" -f "[MISSING]", ("0x{0:X4}" -f $flag), $flags[$flag]) -ForegroundColor Red
         }
     }
 }
 
 Get-WinEvent -ProviderName Microsoft-Windows-TPM-WMI -MaxEvents 10 | Format-List TimeCreated, LevelDisplayName, Id, Message
+
+reg query "HKLM\SYSTEM\CurrentControlSet\Control\SecureBoot\" /S
+
+$shell = New-Object -ComObject WScript.Shell
+$shell.SendKeys("^{HOME}")
+pause
